@@ -3,6 +3,7 @@
 from flask import Flask, jsonify, request
 
 from src import logger, tasks
+from src.validasi import PRIORITAS_VALID, STATUS_VALID
 
 FIELD_UBAH = {"judul", "deadline", "kategori", "prioritas", "selesai"}
 FIELD_TEKS = ("judul", "deadline", "kategori", "prioritas")
@@ -19,7 +20,21 @@ def create_app():
 
     @app.get("/tugas")
     def daftar_semua():
-        return jsonify(tasks.daftar_tugas)
+        kategori = request.args.get("kategori", "").strip()
+        prioritas = request.args.get("prioritas", "").strip().lower()
+        status = request.args.get("status", "").strip().lower()
+        kata = request.args.get("q", "").strip()
+
+        if prioritas and prioritas not in PRIORITAS_VALID:
+            return _galat("Prioritas harus tinggi, sedang, atau rendah.")
+        if status and status not in STATUS_VALID:
+            return _galat("Status harus selesai atau belum.")
+
+        hasil = tasks.filter_tugas(kategori, prioritas, status)
+        if kata:
+            id_cocok = {t["id"] for t in tasks.cari_tugas(kata)}
+            hasil = [t for t in hasil if t["id"] in id_cocok]
+        return jsonify(hasil)
 
     @app.get("/tugas/<int:id_tugas>")
     def satu_tugas(id_tugas):
