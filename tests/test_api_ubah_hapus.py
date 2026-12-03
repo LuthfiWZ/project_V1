@@ -3,7 +3,7 @@ import unittest
 
 from src import tasks
 from src.api import create_app
-from tests.helpers import siapkan_data_sementara
+from tests.helpers import isi_penyimpanan, siapkan_data_sementara
 
 
 class DasarApi(unittest.TestCase):
@@ -14,8 +14,7 @@ class DasarApi(unittest.TestCase):
         tasks.tambah_tugas("Kuis", "2026-11-27")
 
     def _isi_file(self):
-        with open(self.path, encoding="utf-8") as f:
-            return json.load(f)
+        return isi_penyimpanan()
 
 
 class TestPut(DasarApi):

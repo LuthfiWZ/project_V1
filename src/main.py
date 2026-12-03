@@ -8,7 +8,7 @@ from src.tasks import (
     deadline_valid,
     filter_tugas,
     hapus_tugas,
-    muat_tugas,
+    mulai,
     tambah_tugas,
     tampilkan_tugas,
     tandai_selesai,
@@ -107,7 +107,7 @@ def menu_filter():
 
 
 def main():
-    muat_tugas()
+    mulai()
 
     while True:
         print(MENU)

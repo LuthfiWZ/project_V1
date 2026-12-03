@@ -13,8 +13,7 @@ class TestPrioritas(unittest.TestCase):
         self.path = siapkan_data_sementara(self)
 
     def _baca_file(self):
-        with open(self.path, encoding="utf-8") as f:
-            return json.load(f)
+        return isi_penyimpanan()
 
     def _jalankan_menu(self, masukan):
         buffer = io.StringIO()
@@ -49,7 +48,7 @@ class TestPrioritas(unittest.TestCase):
             json.dump([{"id": 1, "judul": "Lama", "kategori": "",
                         "deadline": "2026-11-20", "selesai": False}], f)
 
-        tasks.muat_tugas()
+        tasks.mulai()
 
         self.assertEqual(tasks.daftar_tugas[0]["prioritas"], "sedang")
 

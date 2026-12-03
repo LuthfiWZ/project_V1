@@ -3,8 +3,7 @@ import unittest
 
 from src import tasks
 from src.api import create_app
-from tests.helpers import siapkan_data_sementara
-
+from tests.helpers import isi_penyimpanan, siapkan_data_sementara
 
 class TestApi(unittest.TestCase):
     def setUp(self):
@@ -52,14 +51,12 @@ class TestApi(unittest.TestCase):
         self.assertEqual(data["kategori"], "")
         self.assertEqual(data["prioritas"], "sedang")
 
-    def test_post_tersimpan_ke_file(self):
+    def test_post_tersimpan_ke_database(self):
         self.client.post(
             "/tugas", json={"judul": "Laporan", "deadline": "2026-11-20"}
         )
 
-        with open(self.path, encoding="utf-8") as f:
-            isi = json.load(f)
-        self.assertEqual(isi[0]["judul"], "Laporan")
+        self.assertEqual(isi_penyimpanan()[0]["judul"], "Laporan")
 
     def test_post_bukan_json(self):
         respons = self.client.post("/tugas", data="bukan json")

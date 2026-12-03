@@ -1,42 +1,80 @@
-"""Logika inti pengelolaan tugas (disimpan di memori dan file JSON)."""
+"""Logika inti pengelolaan tugas.
+
+Data disimpan di SQLite. daftar_tugas adalah salinan di memori yang
+selalu diperbarui bersamaan dengan database.
+"""
 
 from pathlib import Path
 
-from src import logger, storage, tampilan
+from src import database, logger, migrasi, tampilan
 from src.validasi import PRIORITAS_VALID, STATUS_VALID, deadline_valid
 
-# Lokasi file data: <folder proyek>/data/tasks.json
+# File JSON lama, hanya dibaca satu kali saat migrasi: <folder proyek>/data/tasks.json
 FILE_DATA = Path(__file__).resolve().parent.parent / "data" / "tasks.json"
 
 daftar_tugas = []
-_id_berikutnya = 1
+_conn = None
 
 
-def simpan_tugas():
-    """Tulis seluruh daftar tugas ke file JSON."""
-    storage.tulis_json(FILE_DATA, daftar_tugas)
+def gunakan_koneksi(conn):
+    """Pakai koneksi database tertentu (dipakai test). None = reset."""
+    global _conn
+    _conn = conn
+
+
+def koneksi():
+    """Kembalikan koneksi database; buka database asli kalau belum ada."""
+    global _conn
+    if _conn is None:
+        _conn = database.sambungkan()
+    return _conn
+
+
+def mulai():
+    """Dipanggil sekali saat program dibuka.
+
+    1. Sambung ke database.
+    2. Kalau belum pernah, pindahkan data dari file JSON lama (hanya sekali,
+       supaya tugas yang sudah dihapus tidak muncul lagi dari JSON).
+    3. Muat semua tugas ke memori.
+    """
+    conn = koneksi()
+    if conn.execute("PRAGMA user_version").fetchone()[0] == 0:
+        migrasi.migrasi_json_ke_db(FILE_DATA, conn)
+        conn.execute("PRAGMA user_version = 1")
+        conn.commit()
+    muat_tugas()
 
 
 def muat_tugas():
-    """Baca daftar tugas dari file JSON ke memori.
-
-    - Data lama tanpa kategori diberi kategori kosong.
-    - Data lama tanpa prioritas diberi prioritas "sedang".
-    - id berikutnya dihitung dari id terbesar yang ada + 1.
-    """
-    global _id_berikutnya
-
+    """Muat ulang semua tugas dari database ke memori."""
     daftar_tugas.clear()
-    _id_berikutnya = 1
-
-    data = storage.baca_json(FILE_DATA)
-    for tugas in data:
-        tugas.setdefault("kategori", "")
-        tugas.setdefault("prioritas", "sedang")
-    daftar_tugas.extend(data)
-    if daftar_tugas:
-        _id_berikutnya = max(tugas["id"] for tugas in daftar_tugas) + 1
+    daftar_tugas.extend(database.ambil_semua(koneksi()))
     logger.info(f"Data dimuat: {len(daftar_tugas)} tugas")
+
+
+def _cari(id_tugas):
+    """Kembalikan tugas di memori dengan id tertentu, atau None."""
+    for tugas in daftar_tugas:
+        if tugas["id"] == id_tugas:
+            return tugas
+    return None
+
+
+def _perbarui(id_tugas, **kolom):
+    """Ubah kolom di database lalu samakan salinan di memori.
+
+    Mengembalikan tugas yang diubah, atau None kalau id tidak ada.
+    """
+    target = _cari(id_tugas)
+    if target is None:
+        return None
+    baru = database.ubah(koneksi(), id_tugas, **kolom)
+    if baru is None:  # database dan memori tidak sinkron
+        daftar_tugas.remove(target)
+        return None
+    target.update(baru)
+    return target
 
 
 def tambah_tugas(judul, deadline, kategori="", prioritas="sedang"):
@@ -49,8 +87,6 @@ def tambah_tugas(judul, deadline, kategori="", prioritas="sedang"):
 
     Melempar ValueError kalau judul kosong, atau deadline/prioritas tidak valid.
     """
-    global _id_berikutnya
-
     judul = judul.strip()
     if not judul:
         raise ValueError("Judul tidak boleh kosong.")
@@ -59,17 +95,8 @@ def tambah_tugas(judul, deadline, kategori="", prioritas="sedang"):
     if prioritas not in PRIORITAS_VALID:
         raise ValueError("Prioritas harus tinggi, sedang, atau rendah.")
 
-    tugas = {
-        "id": _id_berikutnya,
-        "judul": judul,
-        "kategori": kategori,
-        "prioritas": prioritas,
-        "deadline": deadline,
-        "selesai": False,
-    }
+    tugas = database.tambah(koneksi(), judul, deadline, kategori, prioritas)
     daftar_tugas.append(tugas)
-    _id_berikutnya += 1
-    simpan_tugas()
     logger.info(f"Tugas ditambahkan: id={tugas['id']}, judul={judul}")
     return tugas
 
@@ -88,12 +115,7 @@ def ubah_tugas(
     Melempar ValueError kalau ada nilai yang tidak valid. Semua nilai
     divalidasi dulu, jadi kalau ada yang salah, tidak ada yang berubah.
     """
-    target = None
-    for tugas in daftar_tugas:
-        if tugas["id"] == id_tugas:
-            target = tugas
-            break
-    if target is None:
+    if _cari(id_tugas) is None:
         logger.peringatan(f"Ubah gagal: id={id_tugas} tidak ditemukan")
         return None
 
@@ -108,19 +130,21 @@ def ubah_tugas(
     if selesai is not None and not isinstance(selesai, bool):
         raise ValueError("Selesai harus true atau false.")
 
+    kolom = {}
     if judul is not None:
-        target["judul"] = judul
+        kolom["judul"] = judul
     if deadline is not None:
-        target["deadline"] = deadline
+        kolom["deadline"] = deadline
     if kategori is not None:
-        target["kategori"] = kategori.strip()
+        kolom["kategori"] = kategori.strip()
     if prioritas is not None:
-        target["prioritas"] = prioritas
+        kolom["prioritas"] = prioritas
     if selesai is not None:
-        target["selesai"] = selesai
+        kolom["selesai"] = selesai
 
-    simpan_tugas()
-    logger.info(f"Tugas diubah: id={id_tugas}")
+    target = _perbarui(id_tugas, **kolom)
+    if target is not None:
+        logger.info(f"Tugas diubah: id={id_tugas}")
     return target
 
 
@@ -161,14 +185,12 @@ def tandai_selesai(id_tugas):
 
     Mengembalikan tugas yang diubah, atau None kalau id tidak ditemukan.
     """
-    for tugas in daftar_tugas:
-        if tugas["id"] == id_tugas:
-            tugas["selesai"] = True
-            simpan_tugas()
-            logger.info(f"Tugas ditandai selesai: id={id_tugas}")
-            return tugas
-    logger.peringatan(f"Tandai selesai gagal: id={id_tugas} tidak ditemukan")
-    return None
+    target = _perbarui(id_tugas, selesai=True)
+    if target is None:
+        logger.peringatan(f"Tandai selesai gagal: id={id_tugas} tidak ditemukan")
+        return None
+    logger.info(f"Tugas ditandai selesai: id={id_tugas}")
+    return target
 
 
 def hapus_tugas(id_tugas):
@@ -176,11 +198,11 @@ def hapus_tugas(id_tugas):
 
     Mengembalikan tugas yang dihapus, atau None kalau id tidak ditemukan.
     """
-    for tugas in daftar_tugas:
-        if tugas["id"] == id_tugas:
-            daftar_tugas.remove(tugas)
-            simpan_tugas()
-            logger.info(f"Tugas dihapus: id={id_tugas}")
-            return tugas
-    logger.peringatan(f"Hapus gagal: id={id_tugas} tidak ditemukan")
-    return None
+    target = _cari(id_tugas)
+    if target is None:
+        logger.peringatan(f"Hapus gagal: id={id_tugas} tidak ditemukan")
+        return None
+    database.hapus(koneksi(), id_tugas)
+    daftar_tugas.remove(target)
+    logger.info(f"Tugas dihapus: id={id_tugas}")
+    return target

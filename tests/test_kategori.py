@@ -13,8 +13,7 @@ class TestKategori(unittest.TestCase):
         self.path = siapkan_data_sementara(self)
 
     def _baca_file(self):
-        with open(self.path, encoding="utf-8") as f:
-            return json.load(f)
+        return isi_penyimpanan()
 
     def test_tambah_dengan_kategori(self):
         hasil = tasks.tambah_tugas("Laporan", "2026-11-20", "Basis Data")
@@ -36,7 +35,7 @@ class TestKategori(unittest.TestCase):
             json.dump([{"id": 1, "judul": "Lama",
                         "deadline": "2026-11-20", "selesai": False}], f)
 
-        tasks.muat_tugas()
+        tasks.mulai()
 
         self.assertEqual(tasks.daftar_tugas[0]["kategori"], "")
 

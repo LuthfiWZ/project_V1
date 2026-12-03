@@ -3,18 +3,25 @@
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
-from src import database
-from src import tasks
+
+from src import database, tasks
 
 
 def siapkan_data_sementara(test_case):
-    """Reset data di memori dan arahkan penyimpanan ke folder sementara.
+    """Siapkan penyimpanan bersih untuk satu test.
 
-    Dipanggil di setUp() setiap test. Folder sementara dihapus otomatis
-    setelah test selesai. Mengembalikan path file JSON sementara.
+    - Database SQLite di memori dipasang ke tasks.
+    - Salinan di memori dikosongkan.
+    - FILE_DATA (JSON lama untuk migrasi) diarahkan ke folder sementara.
+
+    Mengembalikan path file JSON sementara (belum ada isinya).
     """
+    conn = database.sambungkan(":memory:")
+    test_case.addCleanup(conn.close)
+    tasks.gunakan_koneksi(conn)
+    # Cleanup berjalan terbalik: koneksi dilepas dulu, baru ditutup
+    test_case.addCleanup(tasks.gunakan_koneksi, None)
     tasks.daftar_tugas.clear()
-    tasks._id_berikutnya = 1
 
     folder = tempfile.TemporaryDirectory()
     test_case.addCleanup(folder.cleanup)
@@ -25,8 +32,14 @@ def siapkan_data_sementara(test_case):
     test_case.addCleanup(pengganti.stop)
     return path
 
+
 def siapkan_database_sementara(test_case):
     """Buat database SQLite di memori untuk satu test, ditutup otomatis setelahnya."""
     conn = database.sambungkan(":memory:")
     test_case.addCleanup(conn.close)
     return conn
+
+
+def isi_penyimpanan():
+    """Baca isi database yang sedang dipakai tasks (untuk dicek di test)."""
+    return database.ambil_semua(tasks.koneksi())

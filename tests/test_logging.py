@@ -62,7 +62,8 @@ class TestLogging(unittest.TestCase):
         self.path_data.write_text("bukan json", encoding="utf-8")
 
         with redirect_stdout(io.StringIO()):
-            tasks.muat_tugas()
+            tasks.mulai()
+            
 
         self.assertEqual(tasks.daftar_tugas, [])
         self.assertIn("bukan JSON valid", self._isi_log())
@@ -72,7 +73,8 @@ class TestLogging(unittest.TestCase):
 
         buffer = io.StringIO()
         with redirect_stdout(buffer):
-            tasks.muat_tugas()
+            tasks.mulai()
+            
 
         self.assertEqual(tasks.daftar_tugas, [])
         self.assertIn("Peringatan", buffer.getvalue())

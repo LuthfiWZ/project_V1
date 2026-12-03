@@ -4,7 +4,7 @@ import unittest
 from contextlib import redirect_stdout
 
 from src import tasks
-from tests.helpers import siapkan_data_sementara
+from tests.helpers import isi_penyimpanan, siapkan_data_sementara
 
 
 class TestTambahTugas(unittest.TestCase):
@@ -88,40 +88,35 @@ class TestHapusTugas(unittest.TestCase):
         self.assertEqual(len(tasks.daftar_tugas), 1)
 
 
-class TestSimpanTugas(unittest.TestCase):
+class TestPenyimpanan(unittest.TestCase):
     def setUp(self):
-        self.path = siapkan_data_sementara(self)
+        siapkan_data_sementara(self)
 
-    def _baca_file(self):
-        with open(self.path, encoding="utf-8") as f:
-            return json.load(f)
-
-    def test_tambah_tugas_tersimpan_ke_file(self):
+    def test_tambah_tugas_tersimpan_di_database(self):
         tasks.tambah_tugas("Laporan Basis Data", "2026-11-20")
 
-        isi = self._baca_file()
+        isi = isi_penyimpanan()
 
         self.assertEqual(len(isi), 1)
         self.assertEqual(isi[0]["judul"], "Laporan Basis Data")
         self.assertFalse(isi[0]["selesai"])
 
-    def test_tandai_selesai_tersimpan_ke_file(self):
+    def test_tandai_selesai_tersimpan_di_database(self):
         tasks.tambah_tugas("Laporan Basis Data", "2026-11-20")
 
         tasks.tandai_selesai(1)
 
-        self.assertTrue(self._baca_file()[0]["selesai"])
+        self.assertTrue(isi_penyimpanan()[0]["selesai"])
 
-    def test_hapus_tugas_tersimpan_ke_file(self):
+    def test_hapus_tugas_tersimpan_di_database(self):
         tasks.tambah_tugas("Laporan Basis Data", "2026-11-20")
         tasks.tambah_tugas("Presentasi Jaringan", "2026-11-25")
 
         tasks.hapus_tugas(1)
 
-        isi = self._baca_file()
+        isi = isi_penyimpanan()
         self.assertEqual(len(isi), 1)
         self.assertEqual(isi[0]["judul"], "Presentasi Jaringan")
-
 
 if __name__ == "__main__":
     unittest.main()

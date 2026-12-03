@@ -104,5 +104,6 @@ def create_app():
 
 if __name__ == "__main__":
     logger.aktifkan()
-    tasks.muat_tugas()
-    create_app().run(port=5000)
+    tasks.mulai()
+    # threaded=False: koneksi SQLite hanya boleh dipakai di thread pembuatnya
+    create_app().run(port=5000, threaded=False)
