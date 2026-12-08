@@ -31,6 +31,17 @@ Aturannya:
 Tabel memakai `AUTOINCREMENT`, jadi id yang sudah dihapus **tidak pernah dipakai
 ulang**, bahkan setelah program dibuka ulang.
 
+## Pencarian dan filter
+`tasks.cari_tugas()` dan `tasks.filter_tugas()` dikerjakan oleh database lewat
+`database.cari()` dan `database.saring()`, jadi API `GET /tugas` ikut memakai SQL.
+Nilai dari pengguna selalu dikirim sebagai parameter (`?`), tidak pernah
+disambung ke teks SQL, jadi aman dari SQL injection. Pencarian memakai
+`instr()` supaya karakter `%` dan `_` dicari apa adanya.
+
+Perubahan perilaku sejak Hari 26: pengabaian huruf besar/kecil kini hanya
+berlaku untuk huruf A-Z biasa (batasan bawaan SQLite). Sebelumnya, pencarian
+di memori juga menyamakan huruf beraksen seperti `Ö` dan `ö`.
+
 ## Mengosongkan data (untuk percobaan)
 Hentikan program dan server, lalu hapus file database:
 ```powershell

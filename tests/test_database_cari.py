@@ -82,8 +82,30 @@ class TestSaring(DasarCari):
         )
 
 
+def _referensi_cari(kata):
+    """Logika lama (di memori) sebagai pembanding independen."""
+    kata = kata.strip().lower()
+    return [t for t in tasks.daftar_tugas if kata in t["judul"].lower()]
+
+
+def _referensi_filter(kategori="", prioritas="", status=""):
+    """Logika lama (di memori) sebagai pembanding independen."""
+    hasil = []
+    for tugas in tasks.daftar_tugas:
+        if kategori and tugas["kategori"].lower() != kategori.strip().lower():
+            continue
+        if prioritas and tugas["prioritas"] != prioritas:
+            continue
+        if status == "selesai" and not tugas["selesai"]:
+            continue
+        if status == "belum" and tugas["selesai"]:
+            continue
+        hasil.append(tugas)
+    return hasil
+
+
 class TestKonsistensiDenganTasks(unittest.TestCase):
-    """Hasil SQL harus sama dengan fungsi lama yang bekerja di memori."""
+    """Hasil SQL harus sama dengan logika lama yang bekerja di memori."""
 
     def setUp(self):
         siapkan_data_sementara(self)
@@ -94,14 +116,14 @@ class TestKonsistensiDenganTasks(unittest.TestCase):
         tasks.tandai_selesai(1)
         tasks.tandai_selesai(4)
 
-    def test_cari_sama_dengan_cari_tugas(self):
+    def test_cari_sama_dengan_logika_memori(self):
         for kata in ["kuis", "BASIS", "  data ", "zzz", ""]:
             with self.subTest(kata=kata):
                 sql = _id(database.cari(tasks.koneksi(), kata))
-                memori = _id(tasks.cari_tugas(kata))
-                self.assertEqual(sql, memori)
+                self.assertEqual(sql, _id(_referensi_cari(kata)))
+                self.assertEqual(_id(tasks.cari_tugas(kata)), _id(_referensi_cari(kata)))
 
-    def test_saring_sama_dengan_filter_tugas(self):
+    def test_saring_sama_dengan_logika_memori(self):
         kombinasi = [
             ("", "", ""),
             ("basis data", "", ""),
@@ -114,10 +136,11 @@ class TestKonsistensiDenganTasks(unittest.TestCase):
         ]
         for kategori, prioritas, status in kombinasi:
             with self.subTest(kategori=kategori, prioritas=prioritas, status=status):
+                acuan = _id(_referensi_filter(kategori, prioritas, status))
                 sql = _id(database.saring(tasks.koneksi(), kategori, prioritas, status))
-                memori = _id(tasks.filter_tugas(kategori, prioritas, status))
-                self.assertEqual(sql, memori)
-
+                lewat_tasks = _id(tasks.filter_tugas(kategori, prioritas, status))
+                self.assertEqual(sql, acuan)
+                self.assertEqual(lewat_tasks, acuan)
 
 if __name__ == "__main__":
     unittest.main()
