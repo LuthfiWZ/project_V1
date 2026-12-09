@@ -38,10 +38,10 @@ def create_app():
 
     @app.get("/tugas/<int:id_tugas>")
     def satu_tugas(id_tugas):
-        for tugas in tasks.daftar_tugas:
-            if tugas["id"] == id_tugas:
-                return jsonify(tugas)
-        return _galat("Tugas tidak ditemukan.", 404)
+        tugas = tasks.ambil_tugas(id_tugas)
+        if tugas is None:
+            return _galat("Tugas tidak ditemukan.", 404)
+        return jsonify(tugas)
 
     @app.post("/tugas")
     def tambah():
