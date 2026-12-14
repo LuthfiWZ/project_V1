@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Task Manager Kuliah</title>
+</head>
+<body>
+  <h1>Task Manager Kuliah</h1>
+
+  {% if daftar %}
+  <table border="1" cellpadding="6" cellspacing="0">
+    <thead>
+      <tr>
+        <th>No</th>
+        <th>Judul</th>
+        <th>Kategori</th>
+        <th>Prioritas</th>
+        <th>Deadline</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for tugas in daftar %}
+      <tr>
+        <td>{{ tugas["id"] }}</td>
+        <td>{{ tugas["judul"] }}</td>
+        <td>{{ tugas["kategori"] or "-" }}</td>
+        <td>{{ tugas["prioritas"] }}</td>
+        <td>{{ tugas["deadline"] }}</td>
+        <td>{{ "Selesai" if tugas["selesai"] else "Belum" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>Belum ada tugas.</p>
+  {% endif %}
+</body>
+</html>

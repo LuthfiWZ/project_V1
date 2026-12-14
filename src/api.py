@@ -1,6 +1,6 @@
-"""REST API Task Manager Kuliah (Flask)."""
+"""REST API dan halaman web Task Manager Kuliah (Flask)."""
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, render_template, request
 
 from src import logger, tasks
 from src.validasi import PRIORITAS_VALID, STATUS_VALID
@@ -17,6 +17,10 @@ def create_app():
     """Buat aplikasi Flask. Dipisah jadi fungsi supaya mudah dites."""
     app = Flask(__name__)
     app.json.ensure_ascii = False
+
+    @app.get("/")
+    def beranda():
+        return render_template("index.html", daftar=tasks.semua_tugas())
 
     @app.get("/tugas")
     def daftar_semua():
