@@ -8,6 +8,43 @@
 <body>
   <h1>Task Manager Kuliah</h1>
 
+  {% if pesan_sukses %}
+  <p role="status">{{ pesan_sukses }}</p>
+  {% endif %}
+  {% if galat %}
+  <p role="alert">{{ galat }}</p>
+  {% endif %}
+
+  <h2>Tambah tugas</h2>
+  <form method="post" action="/tambah">
+    <p>
+      <label>Judul
+        <input type="text" name="judul" value="{{ isian.get('judul', '') }}" placeholder="Judul tugas" required>
+      </label>
+    </p>
+    <p>
+      <label>Deadline
+        <input type="date" name="deadline" value="{{ isian.get('deadline', '') }}" required>
+      </label>
+    </p>
+    <p>
+      <label>Mata kuliah
+        <input type="text" name="kategori" value="{{ isian.get('kategori', '') }}" placeholder="Mata kuliah (boleh kosong)">
+      </label>
+    </p>
+    <p>
+      <label>Prioritas
+        <select name="prioritas">
+          {% for p in prioritas_valid %}
+          <option value="{{ p }}"{% if isian.get('prioritas', 'sedang') == p %} selected{% endif %}>{{ p }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </p>
+    <p><button type="submit">Tambah</button></p>
+  </form>
+
+  <h2>Daftar tugas</h2>
   {% if daftar %}
   <table border="1" cellpadding="6" cellspacing="0">
     <thead>
