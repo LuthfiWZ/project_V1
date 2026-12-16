@@ -55,6 +55,7 @@
         <th>Prioritas</th>
         <th>Deadline</th>
         <th>Status</th>
+        <th>Aksi</th>
       </tr>
     </thead>
     <tbody>
@@ -66,6 +67,17 @@
         <td>{{ tugas["prioritas"] }}</td>
         <td>{{ tugas["deadline"] }}</td>
         <td>{{ "Selesai" if tugas["selesai"] else "Belum" }}</td>
+        <td>
+          {% if not tugas["selesai"] %}
+          <form method="post" action="/selesai/{{ tugas['id'] }}" style="display:inline">
+            <button type="submit">Tandai selesai</button>
+          </form>
+          {% endif %}
+          <form method="post" action="/hapus/{{ tugas['id'] }}" style="display:inline"
+                onsubmit="return confirm('Hapus tugas ini?')">
+            <button type="submit">Hapus</button>
+          </form>
+        </td>
       </tr>
       {% endfor %}
     </tbody>
