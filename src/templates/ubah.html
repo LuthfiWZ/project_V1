@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ubah tugas - Task Manager Kuliah</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="halaman">
+    <h1>Ubah tugas</h1>
+
+    {% if galat %}
+    <p role="alert" class="pesan galat">{{ galat }}</p>
+    {% endif %}
+
+    <section class="kartu">
+      <form method="post" action="/ubah/{{ id_tugas }}" class="form-tambah">
+        <p>
+          <label>Judul
+            <input type="text" name="judul" value="{{ isian.get('judul', '') }}" placeholder="Judul tugas" required>
+          </label>
+        </p>
+        <p>
+          <label>Deadline
+            <input type="date" name="deadline" value="{{ isian.get('deadline', '') }}" required>
+          </label>
+        </p>
+        <p>
+          <label>Mata kuliah
+            <input type="text" name="kategori" value="{{ isian.get('kategori', '') }}" placeholder="Mata kuliah (boleh kosong)">
+          </label>
+        </p>
+        <p>
+          <label>Prioritas
+            <select name="prioritas">
+              {% for p in prioritas_valid %}
+              <option value="{{ p }}"{% if isian.get('prioritas', 'sedang') == p %} selected{% endif %}>{{ p }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        </p>
+        <p>
+          <button type="submit">Simpan</button>
+          <a class="tautan-reset" href="/">Batal</a>
+        </p>
+      </form>
+    </section>
+  </div>
+</body>
+</html>
