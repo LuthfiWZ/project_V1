@@ -28,3 +28,15 @@ def ambil_path_db(env=None):
     env = os.environ if env is None else env
     teks = env.get("TASKS_DB", "").strip()
     return Path(teks) if teks else FILE_DB
+
+def ambil_password(env=None):
+    """Baca TASKS_PASSWORD. Kosong atau tidak ada = login dimatikan ("")."""
+    env = os.environ if env is None else env
+    teks = env.get("TASKS_PASSWORD", "")
+    return teks if teks.strip() else ""
+
+
+def ambil_secret(env=None):
+    """Baca TASKS_SECRET (kunci tanda tangan cookie sesi). Kosong = ""."""
+    env = os.environ if env is None else env
+    return env.get("TASKS_SECRET", "").strip()

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Masuk - Task Manager Kuliah</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="halaman">
+    <h1>Masuk</h1>
+
+    {% if galat %}
+    <p role="alert" class="pesan galat">{{ galat }}</p>
+    {% endif %}
+
+    <section class="kartu">
+      <form method="post" action="/login" class="form-tambah">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <p>
+          <label>Kata sandi
+            <input type="password" name="password" autocomplete="current-password" required>
+          </label>
+        </p>
+        <p><button type="submit">Masuk</button></p>
+      </form>
+    </section>
+  </div>
+</body>
+</html>
