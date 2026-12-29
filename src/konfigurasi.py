@@ -40,3 +40,17 @@ def ambil_secret(env=None):
     """Baca TASKS_SECRET (kunci tanda tangan cookie sesi). Kosong = ""."""
     env = os.environ if env is None else env
     return env.get("TASKS_SECRET", "").strip()
+
+def ambil_proxy(env=None):
+    """Baca TASKS_PROXY: jumlah proxy tepercaya di depan aplikasi (0-5).
+
+    Kosong atau tidak ada = 0 (tanpa proxy, header X-Forwarded-For diabaikan).
+    Melempar ValueError kalau bukan angka 0-5.
+    """
+    env = os.environ if env is None else env
+    teks = env.get("TASKS_PROXY", "").strip()
+    if not teks:
+        return 0
+    if not re.fullmatch(r"[0-5]", teks):
+        raise ValueError("TASKS_PROXY harus berupa angka 0-5.")
+    return int(teks)
